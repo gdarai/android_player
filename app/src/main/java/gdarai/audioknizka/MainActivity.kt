@@ -200,7 +200,8 @@ class MainActivity : AppCompatActivity() {
                 return
             }
         } else null
-        val result = ChapterSeek.step(positionMs, holdDirection, duration)
+        val incrementSeconds = ChapterSeek.incrementSeconds(holdSeconds)
+        val result = ChapterSeek.step(positionMs, holdDirection, duration, incrementSeconds)
         positionMs = result.positionMs
         if (duration == null && holdDirection > 0) seekNeedsLimitCheck = true
         if (duration != null && prepared && !seeking) {
@@ -215,14 +216,14 @@ class MainActivity : AppCompatActivity() {
             showMessage(getString(R.string.seek_limit))
             messageHandler.removeCallbacks(repeatChapterSeek)
         } else {
-            holdSeconds += 10
+            holdSeconds += incrementSeconds
             showMessage(
                 getString(
                     if (holdDirection > 0) R.string.seek_forward else R.string.seek_backward,
                     holdSeconds
                 )
             )
-            messageHandler.postDelayed(repeatChapterSeek, 1_000)
+            messageHandler.postDelayed(repeatChapterSeek, 500)
         }
         savePlaylist()
     }

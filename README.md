@@ -28,7 +28,9 @@ and resets to its beginning. Previous/next never wrap around.
 
 With a playlist selected, holding previous or next pauses at five seconds and
 jumps backward or forward by ten seconds immediately, then another ten seconds
-for every further second held. The popup shows `Skok -10s` or `Skok +10s` with
+every half-second held. Once the total skip exceeds 90 seconds, each further
+half-second adds 30 seconds instead (for example: 90, 100, 130 seconds).
+The popup shows `Skok -10s` or `Skok +10s` with
 increasing totals. At the start/end of the file, it says `Skok max` and does
 not seek into another chapter (forward seeking leaves the final second to play).
 Releasing starts playback from the new location
