@@ -2,4 +2,8 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="chapter_blue">#155CB3</color>
+    <color name="play_green">#167C3B</color>
+    <color name="close_red">#B32629</color>
+    <color name="popup_background">#E6000000</color>
 </resources>

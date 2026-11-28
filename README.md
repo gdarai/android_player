@@ -1,0 +1,39 @@
+# Audio Knizka
+
+A Kotlin MP3 audiobook player targeting Android SDK 34 (Android 10 or newer).
+The main screen contains only four large, icon-only controls:
+
+| Control | Action |
+| --- | --- |
+| Blue previous | Pause and restart the chapter; before one second, go back one chapter. |
+| Blue next | Go forward one chapter, preserving playing/paused state. |
+| Green play/pause | Play or pause the active chapter. |
+| Red close | Save position and close the app. Long-press to select a playlist. |
+
+Without a playlist, previous, next, and play open selection. Choose a folder in
+Android's system picker, then choose an MP3 in the large-text file dialog. All
+MP3s directly in that folder become the playlist; subfolders and other formats
+are excluded. The selected filename establishes the folder/format, not the
+starting chapter: a new playlist always starts paused at its first chapter.
+
+Filename number groups are compared numerically in sequence (for example,
+`2-2.mp3`, `2-10.mp3`, `3-1.mp3`). The extension is ignored when extracting
+numbers. Files without numbers follow numbered files; ties use filename order.
+Leading zeros do not change numeric values.
+
+Selection shows the chapter count as `XY Kapitol`. Playback and navigation show
+the active 1-based chapter number. Messages appear over the controls for five
+seconds. Chapters advance automatically while playing; the last chapter stops
+and resets to its beginning. Previous/next never wrap around.
+
+The playlist, active chapter, and playback position are saved; reopening stays
+paused. Playback pauses when the app is no longer visible, including when the
+screen locks. There is no background service or broad storage permission.
+Cancelled selection preserves the previous playlist. Unavailable folders/files
+and playback failures are reported through the popup; long-press close to
+select again.
+
+The launcher icon depicts a speaker above an open book. Source-level unit tests
+cover filename ordering and chapter navigation. Building requires JDK 17 and an
+Android SDK 34 installation; use `bash gradlew :app:assembleDebug`, and
+`bash gradlew :app:testDebugUnitTest` for local unit tests.
