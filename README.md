@@ -8,7 +8,7 @@ The main screen contains only four large, icon-only controls:
 | Blue previous | Pause and restart the chapter; before one second, go back one chapter. |
 | Blue next | Go forward one chapter, preserving playing/paused state. |
 | Green play/pause | Play or pause the active chapter. |
-| Red close | Save position and close the app. Long-press to select a playlist. |
+| Red close | Save position and close the app. Hold for five seconds to select a playlist. |
 
 Without a playlist, previous, next, and play open selection. Choose a folder in
 Android's system picker, then choose an MP3 in the large-text file dialog. All
@@ -22,7 +22,7 @@ numbers. Files without numbers follow numbered files; ties use filename order.
 Leading zeros do not change numeric values.
 
 Selection shows the chapter count as `XY Kapitol`. Playback and navigation show
-the active 1-based chapter number. Messages appear over the controls for five
+`Kapitola XY` with the active 1-based chapter number. Messages appear over the controls for five
 seconds. Chapters advance automatically while playing; the last chapter stops
 and resets to its beginning. Previous/next never wrap around.
 
@@ -30,7 +30,7 @@ The playlist, active chapter, and playback position are saved; reopening stays
 paused. Playback pauses when the app is no longer visible, including when the
 screen locks. There is no background service or broad storage permission.
 Cancelled selection preserves the previous playlist. Unavailable folders/files
-and playback failures are reported through the popup; long-press close to
+and playback failures are reported through the popup; hold close for five seconds to
 select again.
 
 The launcher icon depicts a speaker above an open book. Source-level unit tests

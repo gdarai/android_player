@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
+import android.view.MotionEvent
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.ImageButton
@@ -44,6 +45,16 @@ class MainActivity : AppCompatActivity() {
     private var prepared = false
     private var seeking = false
     private var playOnReady = false
+    private var closeHoldPending = false
+    private var closeHoldTriggered = false
+    private val selectAfterHold = Runnable {
+        if (closeHoldPending) {
+            closeHoldPending = false
+            closeHoldTriggered = true
+            findViewById<ImageButton>(R.id.close).isPressed = false
+            selectFolder()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,6 +79,35 @@ class MainActivity : AppCompatActivity() {
                 selectFolder()
                 true
             }
+            setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        closeHoldPending = true
+                        closeHoldTriggered = false
+                        view.isPressed = true
+                        messageHandler.postDelayed(selectAfterHold, 5_000)
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        if (event.x < 0 || event.x >= view.width ||
+                            event.y < 0 || event.y >= view.height
+                        ) {
+                            cancelCloseHold()
+                            view.isPressed = false
+                        }
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        val shouldClose = closeHoldPending && !closeHoldTriggered
+                        cancelCloseHold()
+                        view.isPressed = false
+                        if (shouldClose) view.performClick()
+                    }
+                    MotionEvent.ACTION_CANCEL -> {
+                        cancelCloseHold()
+                        view.isPressed = false
+                    }
+                }
+                true
+            }
         }
         restorePlaylist()
         updatePlayButton()
@@ -75,6 +115,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun selectFolder() {
         folderPicker.launch(null)
+    }
+
+    private fun cancelCloseHold() {
+        closeHoldPending = false
+        messageHandler.removeCallbacks(selectAfterHold)
     }
 
     private fun openFolder(uri: Uri) {
@@ -324,7 +369,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showChapter() {
-        showMessage(getString(R.string.chapter_message, chapterIndex + 1))
+        showMessage(getString(R.string.active_chapter_message, chapterIndex + 1))
     }
 
     private fun showMessage(text: String) {
@@ -382,6 +427,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        cancelCloseHold()
+        findViewById<ImageButton>(R.id.close).isPressed = false
         playOnReady = false
         if (prepared) {
             try {
@@ -398,6 +445,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        cancelCloseHold()
         folderReader.shutdownNow()
         messageHandler.removeCallbacks(hideMessage)
         releasePlayer()
