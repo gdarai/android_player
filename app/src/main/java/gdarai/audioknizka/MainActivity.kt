@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.view.MotionEvent
 import android.view.View
@@ -44,7 +45,39 @@ class MainActivity : AppCompatActivity() {
     private var player: MediaPlayer? = null
     private var prepared = false
     private var seeking = false
+    private var seekTargetMs = 0
     private var playOnReady = false
+    private var holdButton: ImageButton? = null
+    private var holdDirection = 0
+    private var holdStartMs = 0L
+    private var holdActive = false
+    private var holdSeconds = 0
+    private var seekNeedsLimitCheck = false
+    private val beginChapterSeek = Runnable {
+        if (holdButton != null && chapters.isNotEmpty()) {
+            holdActive = true
+            playOnReady = false
+            positionMs = currentPosition()
+            if (holdButton == null) return@Runnable
+            if (prepared) {
+                try {
+                    player?.let { if (it.isPlaying) it.pause() }
+                } catch (_: IllegalStateException) {
+                    playbackFailed()
+                    return@Runnable
+                }
+            } else if (player == null) {
+                loadChapter(startPlaying = false)
+            }
+            updatePlayButton()
+            jumpWithinChapter()
+        }
+    }
+    private val repeatChapterSeek = object : Runnable {
+        override fun run() {
+            if (holdActive && holdButton != null) jumpWithinChapter()
+        }
+    }
     private var closeHoldPending = false
     private var closeHoldTriggered = false
     private val selectAfterHold = Runnable {
@@ -65,8 +98,14 @@ class MainActivity : AppCompatActivity() {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
-        findViewById<ImageButton>(R.id.previous).setOnClickListener { previous() }
-        findViewById<ImageButton>(R.id.next).setOnClickListener { next() }
+        findViewById<ImageButton>(R.id.previous).apply {
+            setOnClickListener { previous() }
+            setOnTouchListener(chapterHoldTouchListener(-1))
+        }
+        findViewById<ImageButton>(R.id.next).apply {
+            setOnClickListener { next() }
+            setOnTouchListener(chapterHoldTouchListener(1))
+        }
         findViewById<ImageButton>(R.id.play_pause).setOnClickListener { togglePlayback() }
         findViewById<ImageButton>(R.id.close).apply {
             setOnClickListener {
@@ -120,6 +159,95 @@ class MainActivity : AppCompatActivity() {
     private fun cancelCloseHold() {
         closeHoldPending = false
         messageHandler.removeCallbacks(selectAfterHold)
+    }
+
+    private fun chapterHoldTouchListener(direction: Int) = View.OnTouchListener { view, event ->
+        val button = view as ImageButton
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                cancelChapterHold(false)
+                holdButton = button
+                holdDirection = direction
+                holdStartMs = SystemClock.uptimeMillis()
+                button.isPressed = true
+                if (chapters.isNotEmpty()) messageHandler.postDelayed(beginChapterSeek, 5_000)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (holdButton === button &&
+                    (event.x < 0 || event.x >= button.width ||
+                        event.y < 0 || event.y >= button.height)
+                ) cancelChapterHold(true)
+            }
+            MotionEvent.ACTION_UP -> {
+                if (holdButton === button) {
+                    val tapped = !holdActive && SystemClock.uptimeMillis() - holdStartMs < 5_000
+                    cancelChapterHold(true)
+                    if (tapped) button.performClick()
+                }
+            }
+            MotionEvent.ACTION_CANCEL -> cancelChapterHold(true)
+        }
+        true
+    }
+
+    private fun jumpWithinChapter() {
+        val media = player ?: return
+        val duration = if (prepared) {
+            try {
+                media.duration
+            } catch (_: IllegalStateException) {
+                playbackFailed()
+                return
+            }
+        } else null
+        val result = ChapterSeek.step(positionMs, holdDirection, duration)
+        positionMs = result.positionMs
+        if (duration == null && holdDirection > 0) seekNeedsLimitCheck = true
+        if (duration != null && prepared && !seeking) {
+            try {
+                seekToSavedPosition(media)
+            } catch (_: IllegalStateException) {
+                playbackFailed()
+                return
+            }
+        }
+        if (result.atLimit) {
+            showMessage(getString(R.string.seek_limit))
+            messageHandler.removeCallbacks(repeatChapterSeek)
+        } else {
+            holdSeconds += 10
+            showMessage(
+                getString(
+                    if (holdDirection > 0) R.string.seek_forward else R.string.seek_backward,
+                    holdSeconds
+                )
+            )
+            messageHandler.postDelayed(repeatChapterSeek, 1_000)
+        }
+        savePlaylist()
+    }
+
+    private fun cancelChapterHold(resume: Boolean) {
+        messageHandler.removeCallbacks(beginChapterSeek)
+        messageHandler.removeCallbacks(repeatChapterSeek)
+        val shouldResume = resume && holdActive && chapters.isNotEmpty() && player != null
+        holdButton?.isPressed = false
+        holdButton = null
+        holdActive = false
+        holdSeconds = 0
+        if (shouldResume) {
+            playOnReady = true
+            if (prepared && !seeking) {
+                try {
+                    player?.start()
+                } catch (_: IllegalStateException) {
+                    playbackFailed()
+                    return
+                }
+            }
+            updatePlayButton()
+            savePlaylist()
+        }
     }
 
     private fun openFolder(uri: Uri) {
@@ -281,9 +409,13 @@ class MainActivity : AppCompatActivity() {
             media.setDataSource(this, chapters[chapterIndex].uri)
             media.setOnSeekCompleteListener {
                 if (player !== media) return@setOnSeekCompleteListener
-                seeking = false
                 try {
-                    if (playOnReady) media.start()
+                    if (positionMs != seekTargetMs) {
+                        seekToSavedPosition(media)
+                        return@setOnSeekCompleteListener
+                    }
+                    seeking = false
+                    if (playOnReady && !holdActive) media.start()
                     updatePlayButton()
                 } catch (_: IllegalStateException) {
                     playbackFailed()
@@ -293,11 +425,23 @@ class MainActivity : AppCompatActivity() {
                 if (player !== media) return@setOnPreparedListener
                 prepared = true
                 try {
+                    if (seekNeedsLimitCheck &&
+                        positionMs >= (media.duration - 1_000).coerceAtLeast(0)
+                    ) {
+                        positionMs = (media.duration - 1_000).coerceAtLeast(0)
+                        messageHandler.removeCallbacks(repeatChapterSeek)
+                        showMessage(getString(R.string.seek_limit))
+                    }
+                    val latestPosition = if (seekNeedsLimitCheck) {
+                        (media.duration - 1_000).coerceAtLeast(0)
+                    } else {
+                        (media.duration - 1).coerceAtLeast(0)
+                    }
+                    seekNeedsLimitCheck = false
                     if (positionMs > 0) {
-                        positionMs = positionMs.coerceAtMost((media.duration - 1).coerceAtLeast(0))
-                        seeking = true
-                        media.seekTo(positionMs.toLong(), MediaPlayer.SEEK_CLOSEST)
-                    } else if (playOnReady) {
+                        positionMs = positionMs.coerceAtMost(latestPosition)
+                        seekToSavedPosition(media)
+                    } else if (playOnReady && !holdActive) {
                         media.start()
                     }
                     updatePlayButton()
@@ -347,15 +491,24 @@ class MainActivity : AppCompatActivity() {
             }
         } else positionMs
 
+    private fun seekToSavedPosition(media: MediaPlayer) {
+        seeking = true
+        seekTargetMs = positionMs
+        media.seekTo(positionMs.toLong(), MediaPlayer.SEEK_CLOSEST)
+    }
+
     private fun releasePlayer() {
         player?.release()
         player = null
         prepared = false
         seeking = false
+        seekTargetMs = 0
+        seekNeedsLimitCheck = false
         playOnReady = false
     }
 
     private fun playbackFailed(message: String = getString(R.string.playback_error)) {
+        cancelChapterHold(false)
         releasePlayer()
         updatePlayButton()
         showMessage(message)
@@ -427,6 +580,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        cancelChapterHold(false)
         cancelCloseHold()
         findViewById<ImageButton>(R.id.close).isPressed = false
         playOnReady = false
@@ -445,6 +599,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        cancelChapterHold(false)
         cancelCloseHold()
         folderReader.shutdownNow()
         messageHandler.removeCallbacks(hideMessage)

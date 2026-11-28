@@ -5,8 +5,8 @@ The main screen contains only four large, icon-only controls:
 
 | Control | Action |
 | --- | --- |
-| Blue previous | Pause and restart the chapter; before one second, go back one chapter. |
-| Blue next | Go forward one chapter, preserving playing/paused state. |
+| Blue previous | Tap to pause and restart the chapter; before one second, go back one chapter. Hold for five seconds to rewind within the current file. |
+| Blue next | Tap to go forward one chapter, preserving playing/paused state. Hold for five seconds to skip forward within the current file. |
 | Green play/pause | Play or pause the active chapter. |
 | Red close | Save position and close the app. Hold for five seconds to select a playlist. |
 
@@ -25,6 +25,15 @@ Selection shows the chapter count as `XY Kapitol`. Playback and navigation show
 `Kapitola XY` with the active 1-based chapter number. Messages appear over the controls for five
 seconds. Chapters advance automatically while playing; the last chapter stops
 and resets to its beginning. Previous/next never wrap around.
+
+With a playlist selected, holding previous or next pauses at five seconds and
+jumps backward or forward by ten seconds immediately, then another ten seconds
+for every further second held. The popup shows `Skok -10s` or `Skok +10s` with
+increasing totals. At the start/end of the file, it says `Skok max` and does
+not seek into another chapter (forward seeking leaves the final second to play).
+Releasing starts playback from the new location
+even if playback was previously paused. Without a playlist, only short taps
+open selection; holding these buttons does not seek.
 
 The playlist, active chapter, and playback position are saved; reopening stays
 paused. Playback pauses when the app is no longer visible, including when the

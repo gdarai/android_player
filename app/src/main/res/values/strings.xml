@@ -1,13 +1,16 @@
 <resources>
     <string name="app_name">Audio Knizka</string>
-    <string name="previous_chapter">Previous chapter</string>
-    <string name="next_chapter">Next chapter</string>
+    <string name="previous_chapter">Previous chapter. Hold for five seconds to rewind</string>
+    <string name="next_chapter">Next chapter. Hold for five seconds to skip forward</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
     <string name="close_select_hint">Close app. Hold for five seconds to select MP3 files</string>
     <string name="select_file">Select MP3 file</string>
     <string name="chapter_message">%1$d Kapitol</string>
     <string name="active_chapter_message">Kapitola %1$d</string>
+    <string name="seek_forward">Skok +%1$ds</string>
+    <string name="seek_backward">Skok -%1$ds</string>
+    <string name="seek_limit">Skok max</string>
     <string name="no_mp3_files">No MP3 files in this folder</string>
     <string name="folder_unavailable">Folder unavailable. Select a folder again</string>
     <string name="file_unavailable">MP3 unavailable. Select a folder again</string>
