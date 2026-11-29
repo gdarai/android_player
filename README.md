@@ -11,10 +11,9 @@ The main screen contains only four large, icon-only controls:
 | Red close | Save position and close the app. Hold for five seconds to select a playlist. |
 
 Without a playlist, previous, next, and play open selection. Choose a folder in
-Android's system picker, then choose an MP3 in the large-text file dialog. All
-MP3s directly in that folder become the playlist; subfolders and other formats
-are excluded. The selected filename establishes the folder/format, not the
-starting chapter: a new playlist always starts paused at its first chapter.
+Android's system picker. All MP3s directly in that folder become the playlist;
+subfolders and other formats are excluded. A new playlist always starts paused
+at its first chapter.
 
 Filename number groups are compared numerically in sequence (for example,
 `2-2.mp3`, `2-10.mp3`, `3-1.mp3`). The extension is ignored when extracting
@@ -22,9 +21,11 @@ numbers. Files without numbers follow numbered files; ties use filename order.
 Leading zeros do not change numeric values.
 
 Selection shows the chapter count as `XY Kapitol`. Playback and navigation show
-`Kapitola XY` with the active 1-based chapter number. Messages appear over the controls for five
-seconds. Chapters advance automatically while playing; the last chapter stops
-and resets to its beginning. Previous/next never wrap around.
+`Kapitola XY` with the active 1-based chapter number. Pausing with Play/Pause
+shows the position and duration of the active file as `5:30 / 12:00` (using
+total minutes even for files longer than an hour). Messages appear over the
+controls for five seconds. Chapters advance automatically while playing; the
+last chapter stops and resets to its beginning. Previous/next never wrap around.
 
 With a playlist selected, holding previous or next pauses at five seconds and
 jumps backward or forward by ten seconds immediately, then another ten seconds

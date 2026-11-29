@@ -5,9 +5,9 @@
     <string name="play">Play</string>
     <string name="pause">Pause</string>
     <string name="close_select_hint">Close app. Hold for five seconds to select MP3 files</string>
-    <string name="select_file">Select MP3 file</string>
     <string name="chapter_message">%1$d Kapitol</string>
     <string name="active_chapter_message">Kapitola %1$d</string>
+    <string name="paused_position">%1$s / %2$s</string>
     <string name="seek_forward">Skok +%1$ds</string>
     <string name="seek_backward">Skok -%1$ds</string>
     <string name="seek_limit">Skok max</string>

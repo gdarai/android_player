@@ -11,12 +11,10 @@ import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.view.MotionEvent
 import android.view.View
-import android.widget.ArrayAdapter
 import android.widget.ImageButton
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -268,7 +266,7 @@ class MainActivity : AppCompatActivity() {
             }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                showFilePicker(uri, files)
+                setPlaylist(uri, files)
             }
         }
     }
@@ -281,27 +279,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showFilePicker(uri: Uri, files: List<Chapter>) {
+    private fun setPlaylist(uri: Uri, files: List<Chapter>) {
         if (files.isEmpty()) {
             showMessage(getString(R.string.no_mp3_files))
             return
         }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.select_file)
-            .setAdapter(
-                ArrayAdapter(this, R.layout.file_picker_item, files.map { it.name })
-            ) { _, _ ->
-                releasePlayer()
-                chapters = files
-                folderUri = uri
-                chapterIndex = 0
-                positionMs = 0
-                savePlaylist()
-                showMessage(getString(R.string.chapter_message, chapters.size))
-                updatePlayButton()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        releasePlayer()
+        chapters = files
+        folderUri = uri
+        chapterIndex = 0
+        positionMs = 0
+        savePlaylist()
+        showMessage(getString(R.string.chapter_message, chapters.size))
+        updatePlayButton()
     }
 
     private fun readMp3Files(treeUri: Uri): List<Chapter> {
@@ -344,7 +334,8 @@ class MainActivity : AppCompatActivity() {
         } else {
             val media = player ?: return
             try {
-                if (media.isPlaying) {
+                val wasPlaying = media.isPlaying
+                if (wasPlaying) {
                     media.pause()
                     playOnReady = false
                 } else {
@@ -352,6 +343,15 @@ class MainActivity : AppCompatActivity() {
                     playOnReady = true
                 }
                 positionMs = media.currentPosition
+                if (wasPlaying) {
+                    showMessage(
+                        getString(
+                            R.string.paused_position,
+                            formatTime(positionMs),
+                            formatTime(media.duration)
+                        )
+                    )
+                }
                 savePlaylist()
                 updatePlayButton()
             } catch (_: IllegalStateException) {
@@ -525,6 +525,9 @@ class MainActivity : AppCompatActivity() {
     private fun showChapter() {
         showMessage(getString(R.string.active_chapter_message, chapterIndex + 1))
     }
+
+    private fun formatTime(milliseconds: Int): String =
+        String.format(Locale.getDefault(), "%d:%02d", milliseconds / 60_000, milliseconds / 1_000 % 60)
 
     private fun showMessage(text: String) {
         val view = findViewById<TextView>(R.id.message)
