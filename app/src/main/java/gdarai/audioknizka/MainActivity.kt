@@ -327,9 +327,13 @@ class MainActivity : AppCompatActivity() {
         }
         showChapter()
         if (player == null) {
+            positionMs = ChapterSeek.rewindForPlayback(positionMs)
             loadChapter(startPlaying = true)
+            savePlaylist()
         } else if (!prepared || seeking) {
             playOnReady = !playOnReady
+            if (playOnReady) positionMs = ChapterSeek.rewindForPlayback(positionMs)
+            savePlaylist()
             updatePlayButton()
         } else {
             val media = player ?: return
@@ -338,11 +342,12 @@ class MainActivity : AppCompatActivity() {
                 if (wasPlaying) {
                     media.pause()
                     playOnReady = false
+                    positionMs = media.currentPosition
                 } else {
-                    media.start()
+                    positionMs = ChapterSeek.rewindForPlayback(media.currentPosition)
                     playOnReady = true
+                    seekToSavedPosition(media)
                 }
-                positionMs = media.currentPosition
                 if (wasPlaying) {
                     showMessage(
                         getString(

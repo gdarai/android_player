@@ -3,6 +3,8 @@ package gdarai.audioknizka
 internal object ChapterSeek {
     data class Result(val positionMs: Int, val atLimit: Boolean)
 
+    fun rewindForPlayback(positionMs: Int): Int = (positionMs - 2_000).coerceAtLeast(0)
+
     fun incrementSeconds(skippedSeconds: Int): Int = if (skippedSeconds > 90) 30 else 10
 
     fun step(positionMs: Int, direction: Int, durationMs: Int?, incrementSeconds: Int): Result {

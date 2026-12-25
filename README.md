@@ -7,7 +7,7 @@ The main screen contains only four large, icon-only controls:
 | --- | --- |
 | Blue previous | Tap to pause and restart the chapter; before one second, go back one chapter. Hold for five seconds to rewind within the current file. |
 | Blue next | Tap to go forward one chapter, preserving playing/paused state. Hold for five seconds to skip forward within the current file. |
-| Green play/pause | Play or pause the active chapter. |
+| Green play/pause | Rewind up to two seconds within the active chapter and play, or pause without rewinding. |
 | Red close | Save position and close the app. Hold for five seconds to select a playlist. |
 
 Without a playlist, previous, next, and play open selection. Choose a folder in
@@ -39,8 +39,10 @@ even if playback was previously paused. Without a playlist, only short taps
 open selection; holding these buttons does not seek.
 
 The playlist, active chapter, and playback position are saved; reopening stays
-paused. Playback pauses when the app is no longer visible, including when the
-screen locks. There is no background service or broad storage permission.
+paused. The player screen stays awake while visible, even when playback is
+paused. The system screen timeout still applies elsewhere. Playback pauses
+when you leave the app or manually lock the phone. There is no background
+service or broad storage permission.
 Cancelled selection preserves the previous playlist. Unavailable folders/files
 and playback failures are reported through the popup; hold close for five seconds to
 select again.
